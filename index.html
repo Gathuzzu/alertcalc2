@@ -140,73 +140,76 @@ function calcular() {
 
   const blocos = document.querySelectorAll(".bloco");
 
-  let gpuCams = 0;
-  let cpuCams = 0;
-  let ipxCams = 0;
-
-  let resumo = "";
-
-  blocos.forEach(b => {
-
-    const tipo = b.querySelector(".tipo").value;
-    const cams = parseInt(b.querySelector(".cams").value) || 0;
-
-    if (tipo === "IPX") {
-      ipxCams += cams;
-      return;
-    }
-
-    resumo += `${tipo}: ${cams} câmeras<br>`;
-
-    if (gpuAnaliticos.includes(tipo)) gpuCams += cams;
-    if (cpuAnaliticos.includes(tipo)) cpuCams += cams;
-  });
-
+  let gpu=0, cpu=0, ipx=0;
   let html = "";
 
-  // 🔹 VISION (Starter Kit)
-  if (gpuCams > 0 || cpuCams > 0) {
+  let listaVision = "";
 
-    let kit = 1;
+  blocos.forEach(b => {
+    const tipo = b.querySelector(".tipo").value;
+    const nome = b.querySelector(".tipo").selectedOptions[0].text;
+    const cams = parseInt(b.querySelector(".cams").value) || 0;
 
-    if (gpuCams <= 10 && cpuCams <= 30) kit = 1;
-    else if (gpuCams <= 20 && cpuCams <= 30) kit = 2;
-    else if (gpuCams <= 26 && cpuCams <= 30) kit = 3;
-    else kit = 4;
+    if (cams === 0) return;
 
-    let config = {
-      1: "I7 14ª - 16GB - GPU 8GB",
-      2: "I7 14ª - 32GB - GPU 16GB",
-      3: "I7 14ª - 32GB - GPU 24GB",
-      4: "I9 14ª - 64GB - GPU 48GB"
-    };
+    if (tipo === "IPX") { ipx += cams; return; }
+
+    listaVision += `${nome}: ${cams} câmeras<br>`;
+
+    if (gpuAnaliticos.includes(tipo)) gpu += cams;
+    if (cpuAnaliticos.includes(tipo)) cpu += cams;
+  });
+
+  // 🔹 TABELA CONFIG VISION
+  const configVision = {
+    1: "I7 14ª - 16GB - GPU 8GB",
+    2: "I7 14ª - 32GB - GPU 16GB",
+    3: "I7 14ª - 32GB - GPU 24GB",
+    4: "I9 14ª - 64GB - GPU 48GB"
+  };
+
+  if (gpu > 0 || cpu > 0) {
+    let kit=1;
+    if (gpu<=10 && cpu<=30) kit=1;
+    else if (gpu<=20 && cpu<=30) kit=2;
+    else if (gpu<=26 && cpu<=30) kit=3;
+    else kit=4;
 
     html += `
-      <h3>VISION</h3>
-      ${resumo}<br>
-      Starter Kit recomendado: <b>Faixa ${kit}</b><br>
-      Configuração: ${config[kit]}<br>
-      SO: Linux (Ubuntu)
+      <h3><b>VISION</b></h3>
+      ${listaVision}
+      <div class="highlight">Starter Kit: Faixa ${kit}</div>
+      Configuração: ${configVision[kit]}<br>
+      SO: Linux<br><br>
     `;
   }
 
-  // 🔹 IPX
-  if (ipxCams > 0) {
+  // 🔹 CONFIG IPX
+  const ipxConfig = {
+    A: "CPU: i5 12ª / RAM: 16GB / GPU: 1050Ti",
+    B: "CPU: i5 12ª / RAM: 16GB / GPU: GTX 2060",
+    C: "CPU: i5 12ª / RAM: 16GB / GPU: GTX 2060 SUPER",
+    D: "CPU: i7 14ª / RAM: 16GB / GPU: RTX2080Ti / RTX3060 / T4 / A4000",
+    E: "CPU: i7 14ª / RAM: 16GB / GPU: A4500",
+    F: "CPU: i7 14ª / RAM: 16GB / GPU: RTX3080 / L4",
+    G: "CPU: Xeon E-2278G / RAM: 16GB / GPU: A16",
+    H: "CPU: i9 14ª / RAM: 16GB / GPU: RTX3090 / 2x RTX4000",
+    I: "CPU: i9 14ª / RAM: 16GB / GPU: RTX4090 / 2x NVIDIA L4"
+  };
 
-    let conf = ipxTabela.find(i => ipxCams <= i.cams) || ipxTabela[ipxTabela.length - 1];
+  if (ipx > 0) {
+    let conf = ipxTabela.find(i => ipx <= i.cams) || ipxTabela[ipxTabela.length-1];
 
     html += `
-      <br><br>
-      <h3>IPX</h3>
-      ${ipxCams} câmeras<br><br>
-      CPU: ${conf.cpu}<br>
-      RAM: 16GB<br>
-      GPU: ${conf.gpu}<br>
+      <h3><b>IPX</b></h3>
+      ${ipx} câmeras<br>
+      <div class="highlight">Starter Kit: ${conf.kit}</div>
+      Configuração: ${ipxConfig[conf.kit]}<br>
       SO: Windows 11
     `;
   }
 
-  document.getElementById("resultado").innerHTML = html || "Nenhum analítico selecionado";
+  document.getElementById("resultado").innerHTML = html;
 }
 
 // 🔹 PDF simples
