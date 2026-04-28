@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Alert System - Analytics Project Tool</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body { font-family: Arial; background:#000; color:white; padding:30px; }
+.card { max-width:950px; margin:auto; }
+
+.header { display:flex; align-items:center; gap:20px; }
+.header img { height:90px; }
+
+.lema { color:#aaa; font-size:14px; }
+
+.topo {
+  margin-top:20px;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:15px;
+}
+
+.topo input {
+  padding:12px;
+  border-radius:8px;
+  border:none;
+}
+
+.bloco {
+  border:1px solid #222;
+  padding:20px;
+  margin-top:15px;
+  border-radius:12px;
+  background:#0a0a0a;
+  position:relative;
+}
+
+select, input {
+  width:100%;
+  padding:12px;
+  margin-top:6px;
+  background:white;
+  color:black;
+  border-radius:8px;
+  border:none;
+}
+
+button {
+  padding:12px;
+  margin-top:12px;
+  border-radius:8px;
+  border:none;
+  cursor:pointer;
+  font-weight:bold;
+}
+
+.add { background:#333; color:white; }
+.calc { background:#ff6600; color:white; }
+.pdf { background:#aaa; color:black; }
+.reset { background:#222; color:white; }
+
+.remover {
+  position:absolute;
+  right:12px;
+  top:12px;
+  background:#ff3b3b;
+  color:white;
+  width:34px;
+  height:34px;
+  border-radius:50%;
+  font-size:18px;
+  font-weight:bold;
+}
+
+.resultado {
+  margin-top:25px;
+  padding:20px;
+  background:#111;
+  border-radius:12px;
+  border:1px solid #222;
+}
+
+.highlight {
+  font-size:18px;
+  font-weight:bold;
+  color:orange;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+<div class="header">
+  <img src="logo.png">
+  <div class="lema">
+    Visão tecnológica<br>a favor da tranquilidade.
+  </div>
+</div>
+
+<h2>Alert System - Analytics Project Tool</h2>
+
+<div class="topo">
+  <input type="text" id="cliente" placeholder="Nome do Cliente">
+  <input type="text" id="projeto" placeholder="Nome do Projeto">
+</div>
+
+<div id="container"></div>
+
+<button class="add" onclick="adicionar()">+ Adicionar Analítico</button>
+<button class="calc" onclick="calcular()">Calcular</button>
+<button class="pdf" onclick="gerarPDF()">Gerar PDF</button>
+<button class="reset" onclick="resetar()">Novo Projeto</button>
+
+<div id="resultado" class="resultado"></div>
+
+</div>
+
+<script>
+
+const gpuAnaliticos = ["FUMACA","REDZONE","QR","TRAVESSIA","ENGATE","MEDICAO"];
+const cpuAnaliticos = ["4OLHOS","TEMPERATURA","PORTARIA"];
+
+const starterKits = {
+  1: { cpu: "Intel i7 14ª geração", ram: "16GB", gpu: "Até 10GB (RTX A2000 / 4060Ti / 3070)" },
+  2: { cpu: "Intel i7 14ª geração", ram: "32GB", gpu: "Até 20GB (RTX A4000 / RTX 3080)" },
+  3: { cpu: "Intel Xeon", ram: "32GB", gpu: "Até 24GB (RTX A4500 / RTX 3090)" },
+  4: { cpu: "Intel Xeon / Core i9", ram: "64GB", gpu: "Alta performance (RTX 4090 / A5000+)" }
+};
+
+const ipxTabela = [
+  { cams: 2, kit: "A" },
+  { cams: 4, kit: "B" },
+  { cams: 5, kit: "C" },
+  { cams: 6, kit: "D" },
+  { cams: 7, kit: "E" },
+  { cams: 8, kit: "F" },
+  { cams: 10, kit: "G" },
+  { cams: 12, kit: "H" },
+  { cams: 18, kit: "I" }
+];
+
+const ipxHardware = {
+  A: { cpu: "Intel i5 12ª", ram: "16GB", gpu: "NVIDIA 1050TI" },
+  B: { cpu: "Intel i5 12ª", ram: "16GB", gpu: "GeForce GTX 2060" },
+  C: { cpu: "Intel i5 12ª", ram: "16GB", gpu: "GeForce GTX 2060 SUPER" },
+  D: { cpu: "Intel i7 14ª", ram: "16GB", gpu: "RTX2080Ti / RTX3060 / T4 / A4000" },
+  E: { cpu: "Intel i7 14ª", ram: "16GB", gpu: "RTX A4500" },
+  F: { cpu: "Intel i7 14ª", ram: "16GB", gpu: "RTX3080 / L4 Tensor Core" },
+  G: { cpu: "Intel Xeon E-2278G", ram: "16GB", gpu: "A16" },
+  H: { cpu: "Intel Core i9 14ª", ram: "16GB", gpu: "RTX3090 / 2x RTX4000" },
+  I: { cpu: "Intel Core i9 14ª", ram: "16GB", gpu: "RTX4090 / 2x NVIDIA L4" }
+};
+
+function adicionar() {
+  const div = document.createElement("div");
+  div.className = "bloco";
+
+  div.innerHTML = `
+    <button class="remover" onclick="this.parentElement.remove()">×</button>
+
+    <label>Analítico</label>
+    <select class="tipo">
+      <option value="FUMACA">Detector Fumaça</option>
+      <option value="REDZONE">Red Zone Pessoas</option>
+      <option value="QR">Leitor QR Code</option>
+      <option value="TRAVESSIA">Travessia Segura</option>
+      <option value="ENGATE">Detector Engate Pendural</option>
+      <option value="MEDICAO">Medição Barra</option>
+      <option value="4OLHOS">4 Olhos (Sem GPU)</option>
+      <option value="TEMPERATURA">Controle Temperatura (Sem GPU)</option>
+      <option value="PORTARIA">Portaria Inteligente (Sem GPU)</option>
+      <option value="IPX">IPX</option>
+    </select>
+
+    <label>Câmeras</label>
+    <input type="number" class="cams" value="0" min="0">
+  `;
+
+  document.getElementById("container").appendChild(div);
+}
+
+function calcular() {
+
+  const blocos = document.querySelectorAll(".bloco");
+
+  let gpu=0, cpu=0, ipx=0;
+  let html = "";
+  let listaVision = "";
+
+  blocos.forEach(b => {
+    const tipo = b.querySelector(".tipo").value;
+    const nome = b.querySelector(".tipo").selectedOptions[0].text;
+    const cams = parseInt(b.querySelector(".cams").value) || 0;
+
+    if (cams === 0) return;
+
+    if (tipo === "IPX") { ipx += cams; return; }
+
+    listaVision += `${nome}: ${cams} câmeras<br>`;
+
+    if (gpuAnaliticos.includes(tipo)) gpu += cams;
+    if (cpuAnaliticos.includes(tipo)) cpu += cams;
+  });
+
+  if (gpu > 0 || cpu > 0) {
+
+    let kit=1;
+    if (gpu<=10 && cpu<=30) kit=1;
+    else if (gpu<=20 && cpu<=30) kit=2;
+    else if (gpu<=26 && cpu<=30) kit=3;
+    else kit=4;
+
+    const kitInfo = starterKits[kit];
+
+    html += `
+      <h3><b>VISION</b></h3>
+      ${listaVision}
+
+      <div class="highlight">Starter Kit: Faixa ${kit}</div>
+
+      CPU: ${kitInfo.cpu}<br>
+      RAM: ${kitInfo.ram}<br>
+      GPU: ${kitInfo.gpu}<br>
+      SO: Linux<br><br>
+    `;
+  }
+
+  if (ipx > 0) {
+
+    let conf = ipxTabela.find(i => ipx <= i.cams) || ipxTabela[ipxTabela.length-1];
+    const hw = ipxHardware[conf.kit];
+
+    html += `
+      <h3><b>IPX</b></h3>
+      ${ipx} câmeras<br>
+
+      <div class="highlight">Starter Kit: ${conf.kit}</div>
+
+      CPU: ${hw.cpu}<br>
+      RAM: ${hw.ram}<br>
+      GPU: ${hw.gpu}<br>
+      SO: Windows 11
+    `;
+  }
+
+  document.getElementById("resultado").innerHTML = html || "Nenhum analítico selecionado";
+}
+
+function gerarPDF() {
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  const cliente = document.getElementById("cliente").value || "Não informado";
+  const projeto = document.getElementById("projeto").value || "Não informado";
+  const data = new Date().toLocaleDateString();
+
+  let y = 20;
+
+  doc.setFontSize(14);
+  doc.text("Alert System - Analytics Project Tool", 20, y);
+
+  y += 10;
+
+  doc.setFontSize(16);
+  doc.text("PROPOSTA TÉCNICA", 20, y);
+
+  y += 10;
+
+  doc.setFontSize(11);
+  doc.text(`Cliente: ${cliente}`, 20, y); y+=7;
+  doc.text(`Projeto: ${projeto}`, 20, y); y+=7;
+  doc.text(`Data: ${data}`, 20, y); y+=10;
+
+  const texto = document.getElementById("resultado").innerText;
+  const linhas = doc.splitTextToSize(texto, 170);
+
+  doc.text(linhas, 20, y);
+
+  doc.save("Proposta_Alert_System.pdf");
+}
+
+function resetar() {
+  document.getElementById("container").innerHTML="";
+  document.getElementById("resultado").innerHTML="";
+  document.getElementById("cliente").value="";
+  document.getElementById("projeto").value="";
+}
+
+// 🔥 NÃO inicia com analítico (removido adicionar())
+
+</script>
+
+</body>
+</html>
